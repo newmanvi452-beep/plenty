@@ -74,7 +74,7 @@ export default function App() {
   if (WEB_EMAIL_GATE && !isNative && account.enabled && !account.session) return <SignupGate account={account} />;
 
   return (
-    <div className="app">
+    <div className="app" data-tab={s.tab}>
       <header className="top">
         <div className="brand">
           <Logo size={s.tab === "home" ? 48 : 40} />

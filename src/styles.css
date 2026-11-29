@@ -116,22 +116,45 @@ header.top h1.wm { font-size: 36px; line-height: 1; letter-spacing: -0.5px; whit
 .evtab.add { border-style: dashed; color: var(--deep); background: transparent; }
 .linkbtn { background: none; border: none; color: var(--muted); font-size: 14px; font-weight: 700; text-decoration: underline; min-height: 44px; flex: none; }
 @supports (-webkit-touch-callout: none) { .dateph { display: block; } }
-/* Wide screens (desktop/laptop): tabs become a left sidebar, content gets a comfortable reading width, sheets become centered dialogs */
+/* Wide screens (desktop/laptop): the tabs move into a top bar, content uses the width in two columns, sheets become centered dialogs */
 @media (min-width: 900px) {
-  .app { max-width: 1180px; display: grid; grid-template-columns: 230px minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); }
-  nav.tabs { grid-column: 1; grid-row: 1 / -1; display: flex; flex-direction: column; justify-content: flex-start; gap: 4px; border-top: none; border-right: 1.5px solid var(--line); padding: 36px 12px 16px; }
-  nav.tabs button { flex-direction: row; justify-content: flex-start; gap: 12px; min-height: 52px; padding: 0 16px; border-radius: 16px; font-size: 16px; }
-  nav.tabs button:hover { background: var(--bg); }
-  nav.tabs button[aria-pressed="true"] { background: var(--soft); }
-  header.top { grid-column: 2; grid-row: 1; padding: 30px 32px 12px; }
-  .tagline { grid-column: 2; grid-row: 2; padding: 0 32px 6px; }
-  main { grid-column: 2; grid-row: 3; padding: 8px 32px 40px; align-items: center; }
-  main > * { width: 100%; max-width: 780px; }
-  .sheet { align-items: center; justify-content: center; }
+  body { background: linear-gradient(180deg, #FCE9D2 0, var(--bg) 420px) fixed; }
+  .app { max-width: none; border: none; background: transparent; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr); --gut: max(28px, calc((100% - 1100px) / 2)); }
+  .app > * { grid-column: 1; }
+  header.top { grid-row: 1; padding: 14px var(--gut); background: rgba(255, 255, 255, .92); border-bottom: 1.5px solid var(--line); box-shadow: 0 6px 24px rgba(120, 60, 20, .06); }
+  header.top h1 { font-size: 22px; }
+  nav.tabs { grid-row: 2; display: flex; justify-content: center; gap: 6px; border-top: none; background: transparent; padding: 14px var(--gut) 0; }
+  nav.tabs button { flex-direction: row; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 999px; font-size: 15px; border: 1.5px solid transparent; }
+  nav.tabs button:hover { background: rgba(255, 255, 255, .7); border-color: var(--line); }
+  nav.tabs button[aria-pressed="true"] { background: var(--deep); color: #fff; box-shadow: 0 4px 12px rgba(168, 74, 20, .25); }
+  .tagline { grid-row: 3; padding: 10px var(--gut) 0; text-align: center; }
+  main { grid-row: 4; padding: 18px var(--gut) 48px; display: flex; flex-flow: row wrap; gap: 20px; align-content: flex-start; align-items: flex-start; }
+  main > * { width: 100%; }
+  .card, .hero { box-shadow: 0 6px 22px rgba(120, 60, 20, .06); }
+  /* side-by-side cards on each tab */
+  .app[data-tab="home"] main > .hero, .app[data-tab="home"] main > section[aria-label="Suggested dishes"],
+  .app[data-tab="home"] main > section[aria-label="Turkey"], .app[data-tab="home"] main > section[aria-label="Share with guests"],
+  .app[data-tab="notes"] main > section.card[aria-label]:not([aria-label="Overall notes"]):not([aria-label="Close out this event"]):not([aria-label="Closed out"]):not(.done) { width: calc(50% - 10px); }
+  /* long lists (aisles, plan days) flow into two columns inside their card */
+  .app[data-tab="shop"] main > section.card[aria-label]:not([aria-label="Add an item"]) > div, .app[data-tab="plan"] main > section.card { column-count: 2; column-gap: 36px; }
+  .app[data-tab="shop"] main > section.card[aria-label] > div > *, .app[data-tab="plan"] main > section.card > * { break-inside: avoid; }
+  .app[data-tab="plan"] main > section.card { display: block; }
+  .app[data-tab="plan"] main > section.card > * { margin-bottom: 12px; }
+  .app[data-tab="plan"] main > section.card > div:first-child:has(h2) { column-span: all; }
+  .app[data-tab="menu"] main > section[aria-label] > .stack { flex-flow: row wrap; gap: 12px; }
+  .app[data-tab="menu"] main > section[aria-label] > .stack > * { width: calc(50% - 6px); }
+  .sheet { align-items: center; justify-content: center; position: fixed; }
   .sheet > div { max-width: 560px; max-height: 88%; border-radius: 28px; }
   .app.solo { display: flex; max-width: 560px; }
-  .app.solo main { padding: 8px 20px 40px; }
-  .toast { left: 262px; right: 32px; bottom: 24px; max-width: 520px; }
+  .app.solo main { display: flex; flex-direction: column; flex-wrap: nowrap; padding: 8px 20px 40px; }
+  .toast { left: auto; right: 32px; bottom: 24px; max-width: 520px; }
+}
+/* Very wide: the tabs sit in the top bar itself */
+@media (min-width: 1200px) {
+  .app { grid-template-rows: auto auto minmax(0, 1fr); }
+  nav.tabs { grid-row: 1; align-self: center; justify-self: center; padding: 0; z-index: 1; }
+  .tagline { grid-row: 2; }
+  main { grid-row: 3; }
 }
 /* Front page */
 .land { max-width: 1040px; margin: 0 auto; padding: calc(24px + env(safe-area-inset-top)) 20px 40px; display: flex; flex-direction: column; gap: 36px; min-height: 100dvh; }
