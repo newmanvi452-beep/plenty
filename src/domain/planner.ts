@@ -16,6 +16,8 @@ export interface PlannerState {
   kids: number;
   leftovers: boolean;
   partyStyle: PartyStyle;
+  /** how many minutes before dinner the appetizers go out (0 = with dinner); unset means 60 */
+  appsLead?: number;
   dinnerTG: number; // minutes after midnight
   partyTime: number;
   /** event dates as YYYY-MM-DD; partyDate is empty until the user picks one */
@@ -242,6 +244,8 @@ export function derive(s: PlannerState): Derived {
   const dayOfRaw: { min: number; id: string; text: string; tag?: string }[] = [];
   const addA = (d: number, id: string, text: string) => { (aheadMap[d] = aheadMap[d] || []).push({ id, text }); };
   const addD = (min: number, id: string, text: string, tag?: string) => { dayOfRaw.push({ min, id, text, tag }); };
+  /** appetizers go out this many minutes before dinner (a snacks-and-apps party has no separate dinner) */
+  const appsLead = !isTG && s.partyStyle === "apps" ? 0 : Math.max(0, s.appsLead ?? 60);
   let ovenNote = "";
   let turkey: Derived["turkey"] = null;
   if (isTG) {
@@ -292,9 +296,12 @@ export function derive(s: PlannerState): Derived {
       r.ahead.forEach((a, i) => addA(a[0], r.id + "-a" + i, a[1]));
     } else {
       r.ahead.forEach((a, i) => addA(a[0], r.id + "-a" + i, a[1]));
-      r.day.forEach((d, i) => addD(d[0], r.id + "-d" + i, d[1], tag));
+      // Appetizers are ready when they go out, which can be before dinner.
+      const shift = r.cat === "apps" ? appsLead : 0;
+      r.day.forEach((d, i) => addD(d[0] + shift, r.id + "-d" + i, d[1], tag));
     }
   });
+  if (appsLead > 0 && mine.some((r) => r.cat === "apps")) addD(appsLead, "gen-apps", "Appetizers out! Set them where guests gather");
 
   // Potluck: who is bringing what
   const bringing: Derived["bringing"] = {};

@@ -1,7 +1,7 @@
 import { Logo, Wordmark } from "./Logo";
 import { useEffect, useRef, useState } from "react";
 import { Dish, LIB } from "./domain/data";
-import { daysUntil, fmtDate, hourLabel, parseISO } from "./domain/format";
+import { clock, daysUntil, fmtDate, hourLabel, isoDate, parseISO, thanksgivingOf } from "./domain/format";
 import { dateOfKey, eventKey, isEventOver, latestFor, reviewFor, upsertReview, VERDICTS, Verdict } from "./domain/review";
 import { bringKey, cookText, derive, KID_FACTOR, selKeyOf, Derived } from "./domain/planner";
 import { buildCustomDish, cleanOcr, numberSteps, parseRecipeText, stepList } from "./domain/recipe";
@@ -181,6 +181,10 @@ function Home({ s, d, patch, share, account, openProfile, events, setSheet }: { 
       <div className="stack" style={{ gap: 8 }}><span className="label">{isTG ? "Dinner at" : "Party starts at"}</span>
         <div className="chips" role="group">{times.map((h) => (
           <button key={h} className="chip" aria-pressed={serve === h * 60} onClick={() => patch(isTG ? { dinnerTG: h * 60 } : { partyTime: h * 60 })}>{hourLabel(h * 60)}</button>))}</div></div>
+      {(isTG || s.partyStyle === "meal") && <div className="stack" style={{ gap: 8 }}><span className="label">Appetizers come out</span>
+        <div className="chips" role="group">{([[0, "With dinner"], [30, "30 min before"], [60, "1 hr before"], [120, "2 hrs before"]] as const).map(([m, l]) => (
+          <button key={m} className="chip" aria-pressed={(s.appsLead ?? 60) === m} onClick={() => patch({ appsLead: m })}>{l}</button>))}</div>
+        {(s.appsLead ?? 60) > 0 && <p className="sub" style={{ margin: 0 }}>Apps out at {clock(serve - (s.appsLead ?? 60))}. Your cooking plan has them ready by then.</p>}</div>}
       {!isTG && <div className="stack" style={{ gap: 8 }}><span className="label">What kind of party?</span>
         <div className="chips">{([["apps", "Snacks & apps"], ["meal", "Full meal"]] as const).map(([k, l]) => (
           <button key={k} className="chip" aria-pressed={s.partyStyle === k} onClick={() => patch({ partyStyle: k })}>{l}</button>))}</div></div>}
@@ -361,8 +365,32 @@ function Notes({ s, d, patch, goHome }: { s: AppState; d: Derived; patch: Patch;
     return { reviews: upsertReview(st.reviews, { eventKey: key, dishId: dish.id, dishName: dish.name, verdict, note }) };
   });
   const pastKeys = Array.from(new Set(s.reviews.map((r) => r.eventKey).concat(Object.keys(s.eventNotes).filter((k) => s.eventNotes[k])))).filter((k) => k !== key).sort().reverse();
-  const label = (k: string) => { const dt = parseISO(dateOfKey(k)); return (k.startsWith("tg:") ? "Thanksgiving" : "Party") + (dt ? ` · ${fmtDate(dt)} ${dt.getFullYear()}` : ""); };
+  const label = (k: string) => {
+    const dt = parseISO(dateOfKey(k)), ev = s.events.find((e) => e.id === k.split(":")[0]);
+    return (ev?.name || (k.startsWith("tg:") ? "Thanksgiving" : "Party")) + (dt ? ` · ${fmtDate(dt)}, ${dt.getFullYear()}` : "");
+  };
+  /** "3 hits · 1 maybe · 1 miss" for one past event */
+  const tally = (k: string) => {
+    const rs = s.reviews.filter((r) => r.eventKey === k);
+    const n = (v: string) => rs.filter((r) => r.verdict === v).length;
+    return [[n("hit"), "hit", "hits"], [n("meh"), "maybe", "maybe"], [n("miss"), "miss", "misses"]]
+      .filter(([c]) => c).map(([c, one, many]) => `${c} ${c === 1 ? one : many}`).join(" · ");
+  };
+  const [closed, setClosed] = useState("");
+  /** Done with this event: file its notes under Past events and reset the plan for the next one. Menu and notes stay. */
+  const closeOut = () => {
+    if (!date) return;
+    const next = isTG ? thanksgivingOf(date.getFullYear() + 1) : null;
+    const msg = isTG ? `Close out ${s.eventName} ${date.getFullYear()}? Your notes move to Past events and the plan resets for ${fmtDate(next!)}, ${next!.getFullYear()}. Your menu stays.`
+      : `Close out ${s.eventName}? Your notes move to Past events. Your menu stays; pick a new date on Home for the next one.`;
+    if (!window.confirm(msg)) return;
+    setClosed(`${s.eventName} ${date.getFullYear()}`);
+    patch({ ...(isTG ? { tgDate: isoDate(next!) } : { partyDate: "" }), got: {}, done: {}, bringers: {}, extras: [], shopAdds: [], shares: {}, claimSync: {} });
+    document.querySelector("main")?.scrollTo({ top: 0 });
+  };
   return (<>
+    {closed && <section className="card" role="status" aria-label="Closed out"><h2 style={{ fontSize: 18 }}>{closed} is closed out</h2>
+      <p className="sub" style={{ margin: 0 }}>Your notes are saved under Past events below, and you’ll see your hits and misses on the Menu next time.</p></section>}
     <section className="hero" aria-label="This event">
       <div><p className="kicker">{title}{date ? ` · ${fmtDate(date)} ${date.getFullYear()}` : ""}</p>
         <h2>{over ? "How did it go?" : "Notes for next time"}</h2></div>
@@ -380,8 +408,11 @@ function Notes({ s, d, patch, goHome }: { s: AppState; d: Derived; patch: Patch;
       </section>); })}
     <section className="card" aria-label="Overall notes"><h2 style={{ fontSize: 18 }}>Overall</h2>
       <textarea className="note" rows={3} aria-label="Overall notes" placeholder="How was the timing? Too much food? Who to invite next time?" value={s.eventNotes[key] ?? ""} onChange={(e) => patch((st) => ({ eventNotes: { ...st.eventNotes, [key]: e.target.value } }))} /></section>
+    {over && date && <section className="card" aria-label="Close out this event"><h2 style={{ fontSize: 18 }}>{isTG ? `${s.eventName} is done` : "Party’s over"}</h2>
+      <p className="sub" style={{ margin: 0 }}>When your notes are in, close it out. They’ll be saved under Past events, and the checklists, guest sign-ups and share link start fresh for next time. Your menu stays.</p>
+      <button className="btn" onClick={closeOut}>Close out {s.eventName}</button></section>}
     {!!pastKeys.length && <section className="card done"><h2 style={{ fontSize: 18 }}>Past events</h2>
-      {pastKeys.map((k) => <details key={k}><summary>{label(k)}</summary>
+      {pastKeys.map((k, i) => <details key={k} open={i === 0}><summary>{label(k)}{tally(k) && <span className="sub" style={{ display: "block", margin: 0 }}>{tally(k)}</span>}</summary>
         {s.eventNotes[k] && <p className="sub" style={{ margin: "6px 0" }}>{s.eventNotes[k]}</p>}
         {s.reviews.filter((r) => r.eventKey === k).map((r) => { const v = VERDICTS.find((q) => q.key === r.verdict); return <div key={r.id} className="pastnote"><b>{v ? v.emoji + " " : ""}{r.dishName}</b>{r.note && <span>{r.note}</span>}</div>; })}
       </details>)}</section>}

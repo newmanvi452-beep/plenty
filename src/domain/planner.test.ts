@@ -396,3 +396,20 @@ describe("grocery list: one line per thing, right aisle, packages", () => {
     expect(parseLine("1 C Dried Cranberries")[2]).toBe("cup");
   });
 });
+
+describe("appetizers before dinner", () => {
+  const dipTasks = (over: Partial<PlannerState>) => derive(base({ selTG: ids([...DEFAULT_TG, "dip"]), ...over })).dayOf.filter((t) => t.id.startsWith("dip-d"));
+  it("apps are ready an hour before dinner by default", () => {
+    const withDinner = dipTasks({ appsLead: 0 }), early = dipTasks({});
+    expect(early.length).toBeGreaterThan(0);
+    early.forEach((t, i) => expect(t.min).toBe(withDinner[i].min + 60));
+    expect(derive(base({ selTG: ids([...DEFAULT_TG, "dip"]) })).dayOf.some((t) => t.id === "gen-apps" && t.time === "3:00 PM")).toBe(true);
+  });
+  it("'with dinner' keeps the old timing and adds no apps-out step", () => {
+    expect(derive(base({ selTG: ids([...DEFAULT_TG, "dip"]), appsLead: 0 })).dayOf.some((t) => t.id === "gen-apps")).toBe(false);
+  });
+  it("a snacks-and-apps party has no separate dinner", () => {
+    const d = derive(base({ mode: "party", partyStyle: "apps", partyDate: "2026-12-12", selP: ids(["dip"]) }));
+    expect(d.dayOf.some((t) => t.id === "gen-apps")).toBe(false);
+  });
+});

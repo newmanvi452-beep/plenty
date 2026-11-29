@@ -4,3 +4,6 @@ dist
 .env
 .env.local
 .env.*.local
+
+# Apple API keys
+*.p8

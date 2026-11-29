@@ -15,6 +15,7 @@ export interface EventRec {
   mode: Mode;
   adults: number; kids: number; leftovers: boolean;
   partyStyle: PlannerState["partyStyle"]; dinnerTG: number; partyTime: number;
+  appsLead?: number;
   tgDate: string; partyDate: string;
   selTG: Record<string, true>; selP: Record<string, true>;
   bringers: Record<string, string>;
@@ -71,7 +72,7 @@ export interface AppState extends PlannerState {
 const KEY = "plenty:v1";
 const ids = (a: string[]) => Object.fromEntries(a.map((i) => [i, true as const]));
 /** fields that belong to the event on screen (everything else is shared by all events) */
-const EVENT_FIELDS = ["adults", "kids", "leftovers", "partyStyle", "dinnerTG", "partyTime", "tgDate", "partyDate", "selTG", "selP", "bringers", "extras", "got", "done", "shopAdds", "shares", "claimSync"] as const;
+const EVENT_FIELDS = ["adults", "kids", "leftovers", "partyStyle", "appsLead", "dinnerTG", "partyTime", "tgDate", "partyDate", "selTG", "selP", "bringers", "extras", "got", "done", "shopAdds", "shares", "claimSync"] as const;
 const DEFAULT_NAMES: Record<Mode, string> = { tg: "Thanksgiving", party: "Party" };
 
 export const newEvent = (mode: Mode, id: string, name?: string, now: Date = new Date()): EventRec => ({
@@ -129,7 +130,7 @@ export function normalize(raw: unknown, now: Date = new Date()): Saved {
 export function view(sv: Saved): AppState {
   const ev = sv.events.find((e) => e.id === sv.activeId) ?? sv.events[0];
   return {
-    mode: ev.mode, adults: ev.adults, kids: ev.kids, leftovers: ev.leftovers, partyStyle: ev.partyStyle, dinnerTG: ev.dinnerTG, partyTime: ev.partyTime,
+    mode: ev.mode, adults: ev.adults, kids: ev.kids, leftovers: ev.leftovers, partyStyle: ev.partyStyle, appsLead: ev.appsLead, dinnerTG: ev.dinnerTG, partyTime: ev.partyTime,
     tgDate: ev.tgDate, partyDate: ev.partyDate, hidden: sv.hidden, selTG: ev.selTG, selP: ev.selP, custom: sv.custom, bringers: ev.bringers, extras: ev.extras,
     tab: sv.tab, planView: sv.planView, got: ev.got, done: ev.done, shopAdds: ev.shopAdds ?? [], people: sv.people, reviews: sv.reviews, eventNotes: sv.eventNotes,
     shares: ev.shares, claimSync: ev.claimSync, profile: sv.profile, modified: sv.modified,
