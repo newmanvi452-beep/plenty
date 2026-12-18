@@ -47,7 +47,7 @@ Questions? We'd love to hear from you at support@serves20.com.
 
 - **What's New:** Welcome to Serves 20. Plan the feast, shop once, cook calmly.
 
-## Holiday update text (draft, 2026-12-18, not yet submitted)
+## Holiday update text (submitted with 1.4.0 on 2026-12-18)
 - **Subtitle** (28/30): Holiday & party meal planner
 - **Promotional text** (160/170): Christmas, Thanksgiving, Easter or a birthday: say how many are coming and get a menu, one shopping list and a cooking plan. Guests can sign up to bring a dish.
 - **Keywords** (99/100): thanksgiving,christmas,easter,turkey,menu,potluck,recipes,grocery list,hosting,party,dinner,cooking
