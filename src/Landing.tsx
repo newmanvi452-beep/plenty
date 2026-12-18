@@ -3,7 +3,7 @@ import { CONTACT_EMAIL } from "./PrivacyPage";
 import { PAYWALL_ON, PRICE_LABEL } from "./sync/useEntitlement";
 
 const FEATURES: [string, string][] = [
-  ["A menu that fits your guests", "Say how many are coming and what time you’re eating. Serves 20 suggests how many of each dish to make, for Thanksgiving or any party."],
+  ["A menu that fits your guests", "Say how many are coming and what time you’re eating. Serves 20 suggests how many of each dish to make, for Thanksgiving, Christmas, Easter or any party."],
   ["One shopping list", "Every ingredient from every dish, combined and sorted by aisle, so you shop once."],
   ["A cooking plan, hour by hour", "Tasks for the days before and a countdown for the big day, so everything lands on the table together."],
   ["Guests sign up to bring a dish", "Share a link. Guests pick what to bring, no account needed, and you see who has what."],
@@ -30,9 +30,9 @@ export default function Landing() {
       </header>
 
       <section className="land-hero">
-        <p className="kicker">Thanksgiving &amp; party planner</p>
+        <p className="kicker">Holiday &amp; party meal planner</p>
         <h2>Plan the feast.<br />Shop once.<br />Cook calmly.</h2>
-        <p className="land-lead">Tell Serves 20 how many are coming. It builds the menu, the shopping list and the cooking schedule, and lets your guests sign up to bring a dish.</p>
+        <p className="land-lead">Thanksgiving, Christmas, Easter, game day or a birthday: tell Serves 20 how many are coming. It builds the menu, the shopping list and the cooking schedule, and lets your guests sign up to bring a dish.</p>
         <div className="land-cta">
           <button className="btn" onClick={open}>{PAYWALL_ON ? `Get Serves 20 · ${PRICE_LABEL}` : "Get started"}</button>
           {PAYWALL_ON && <span className="sub">One-time purchase. No subscription.</span>}
@@ -50,7 +50,7 @@ export default function Landing() {
       {PAYWALL_ON && (
         <section className="land-price card">
           <h2>{PRICE_LABEL}, once.</h2>
-          <p className="sub" style={{ fontSize: 16 }}>Buy it here and use it on the website. An iPhone app is on the way, and the same account will unlock it there too, at no extra cost. Not happy? Ask within 14 days for a refund.</p>
+          <p className="sub" style={{ fontSize: 16 }}>Buy it here and use it on the website. The same account unlocks the iPhone app too, at no extra cost. Not happy? Ask within 14 days for a refund.</p>
           <button className="btn" onClick={open}>Get Serves 20</button>
         </section>
       )}

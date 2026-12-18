@@ -267,7 +267,7 @@ export function derive(s: PlannerState): Derived {
     const tag = r.short || r.name;
     if (r.kind === "turkey") {
       const thawDays = Math.ceil(tl / 4), start = thawDays + 1, rm = roastMin(tl), inAt = 45 + rm;
-      addA(start + 1, "tk-buy", "Buy your " + (tl > 24 ? "two ~" + Math.ceil(tl / 2) + "-lb frozen turkeys" : tl + "-lb frozen turkey") + " (or order a fresh one for Tuesday pickup and skip the thaw)");
+      addA(start + 1, "tk-buy", "Buy your " + (tl > 24 ? "two ~" + Math.ceil(tl / 2) + "-lb frozen turkeys" : tl + "-lb frozen turkey") + " (or order a fresh one to pick up 2 days before and skip the thaw)");
       addA(start, "tk-thaw", "Move the turkey (still wrapped, on a sheet pan) into the fridge to thaw. Allow about 1 day per 4 lb");
       addA(1, "tk-dry", "Turkey should be thawed: remove neck & giblets, pat dry, salt all over. Leave uncovered in the fridge overnight");
       addD(inAt + 60, "tk-1", "Turkey out of the fridge to take the chill off; move a rack to the lowest position", tag);

@@ -47,6 +47,14 @@ Questions? We'd love to hear from you at support@serves20.com.
 
 - **What's New:** Welcome to Serves 20. Plan the feast, shop once, cook calmly.
 
+## Holiday update text (draft, 2026-12-18, not yet submitted)
+- **Subtitle** (28/30): Holiday & party meal planner
+- **Promotional text** (160/170): Christmas, Thanksgiving, Easter or a birthday: say how many are coming and get a menu, one shopping list and a cooking plan. Guests can sign up to bring a dish.
+- **Keywords** (99/100): thanksgiving,christmas,easter,turkey,menu,potluck,recipes,grocery list,hosting,party,dinner,cooking
+- **Description:** replace the first paragraph with: Hosting should feel like a party, not a project. For Christmas, Thanksgiving, Easter, game day or a birthday, Serves 20 turns "how many people are coming?" into a menu, a shopping list and a cooking plan.
+  and replace "Thanksgiving mode and a more casual party mode, for any gathering." with "Holiday dinners with turkey or ham timing, and a more casual party mode for any gathering."
+- **What's New:** Plan Christmas dinner: add a new event and pick "Christmas dinner". Serves 20 is ready for every holiday and party.
+
 ## In-app purchase (non-consumable)
 - **Product ID:** com.serves20.app.unlock
 - **Reference name:** Unlock Serves 20

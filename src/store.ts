@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { DEFAULT_PARTY, DEFAULT_TG, Mode } from "./domain/data";
 import { PlannerState } from "./domain/planner";
-import { isoDate, nextThanksgiving, parseISO } from "./domain/format";
+import { isoDate, isThanksgiving, nextThanksgiving, parseISO, yearAfter } from "./domain/format";
 import { isDeviceOnly } from "./domain/merge";
 import { Review } from "./domain/review";
 
@@ -110,11 +110,14 @@ export function normalize(raw: unknown, now: Date = new Date()): Saved {
     const partyUsed = !!(party.partyDate || party.shares.party || party.extras.length || Object.keys(party.bringers).length || Object.keys(party.got).length || (r.selP && JSON.stringify(Object.keys(r.selP).sort()) !== JSON.stringify([...DEFAULT_PARTY].sort())));
     events = partyUsed ? [tg, party] : [tg];
   }
-  // A new Thanksgiving season: move to the next date and clear last year's checklists (menu and notes stay).
+  // A new holiday season: move to the next date and clear last year's checklists (menu and notes stay).
   events = events.map((e) => {
     const old = e.mode === "tg" ? parseISO(e.tgDate) : null;
     if (old && new Date(old.getFullYear(), old.getMonth(), old.getDate() + 30) < now) {
-      return { ...e, tgDate: isoDate(nextThanksgiving(now)), got: Object.fromEntries(Object.entries(e.got).filter(([k]) => !k.startsWith("g:tg:"))), done: Object.fromEntries(Object.entries(e.done).filter(([k]) => !k.startsWith("tg:"))) };
+      // Thanksgiving follows the calendar; Christmas and other dinners keep their day.
+      let next = isThanksgiving(old) ? nextThanksgiving(now) : yearAfter(old);
+      while (new Date(next.getFullYear(), next.getMonth(), next.getDate() + 30) < now) next = yearAfter(next);
+      return { ...e, tgDate: isoDate(next), got: Object.fromEntries(Object.entries(e.got).filter(([k]) => !k.startsWith("g:tg:"))), done: Object.fromEntries(Object.entries(e.done).filter(([k]) => !k.startsWith("tg:"))) };
     }
     return e;
   });
@@ -154,7 +157,7 @@ export function applyPatch(sv: Saved, part: Partial<AppState> & { eventName?: st
   return syncs ? { ...out, modified: new Date().toISOString() } : out;
 }
 
-export const addEventTo = (sv: Saved, mode: Mode, name: string, id: string): Saved => ({ ...sv, events: [...sv.events, newEvent(mode, id, name)], activeId: id, modified: new Date().toISOString() });
+export const addEventTo = (sv: Saved, mode: Mode, name: string, id: string, date?: string): Saved => ({ ...sv, events: [...sv.events, { ...newEvent(mode, id, name), ...(date && mode === "tg" ? { tgDate: date } : {}) }], activeId: id, modified: new Date().toISOString() });
 export const removeEventFrom = (sv: Saved, id: string): Saved => {
   if (sv.events.length <= 1) return sv;
   const events = sv.events.filter((e) => e.id !== id);
@@ -180,7 +183,7 @@ export function useAppState() {
   /** Swap in a whole saved copy (from the account) without counting it as a local edit. */
   const replace = useCallback((next: Saved) => setSaved((cur) => ({ ...next, activeId: next.events.some((e) => e.id === cur.activeId) ? cur.activeId : next.events[0].id })), []);
   const events = useMemo(() => ({
-    add: (mode: Mode, name: string) => { const id = "e" + Date.now().toString(36); setSaved((sv) => addEventTo(sv, mode, name, id)); return id; },
+    add: (mode: Mode, name: string, date?: string) => { const id = "e" + Date.now().toString(36); setSaved((sv) => addEventTo(sv, mode, name, id, date)); return id; },
     remove: (id: string) => setSaved((sv) => removeEventFrom(sv, id)),
     switchTo: (id: string) => setSaved((sv) => (sv.events.some((e) => e.id === id) ? { ...sv, activeId: id } : sv)),
   }), []);

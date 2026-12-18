@@ -3,7 +3,8 @@ import { DEFAULT_PARTY, DEFAULT_TG, LIB } from "./data";
 import { derive, parseLine, PlannerState, recTG, roastMin, turkeyLbs } from "./planner";
 import { buildCustomDish, cleanOcr, numberSteps, parseRecipeText, stepList } from "./recipe";
 import { packaged } from "./packaging";
-import { clock, daysUntil, frac, fmtDate, isoDate, nextThanksgiving, parseISO, thanksgivingOf } from "./format";
+import { clock, daysUntil, frac, fmtDate, isoDate, nextThanksgiving, parseISO, thanksgivingOf, nextChristmas, yearAfter } from "./format";
+import { normalize } from "../store";
 import { eventKey, isEventOver, latestFor, reviewFor, upsertReview } from "./review";
 
 const ids = (a: string[]) => Object.fromEntries(a.map((i) => [i, true as const]));
@@ -411,5 +412,20 @@ describe("appetizers before dinner", () => {
   it("a snacks-and-apps party has no separate dinner", () => {
     const d = derive(base({ mode: "party", partyStyle: "apps", partyDate: "2026-12-12", selP: ids(["dip"]) }));
     expect(d.dayOf.some((t) => t.id === "gen-apps")).toBe(false);
+  });
+});
+
+describe("Christmas and other holidays", () => {
+  it("Christmas is this year's until it has passed", () => {
+    expect(isoDate(nextChristmas(new Date(2026, 11, 18)))).toBe("2026-12-25");
+    expect(isoDate(nextChristmas(new Date(2026, 11, 26)))).toBe("2027-12-25");
+  });
+  it("Thanksgiving moves with the calendar; Christmas keeps its date", () => {
+    expect(isoDate(yearAfter(new Date(2026, 10, 26)))).toBe("2027-11-25");
+    expect(isoDate(yearAfter(new Date(2026, 11, 25)))).toBe("2027-12-25");
+  });
+  it("an old Christmas dinner rolls to next Christmas, not to Thanksgiving", () => {
+    const sv = normalize({ events: [{ id: "x", name: "Christmas", mode: "tg", tgDate: "2026-12-25" }] }, new Date(2027, 2, 1));
+    expect(sv.events[0].tgDate).toBe("2027-12-25");
   });
 });

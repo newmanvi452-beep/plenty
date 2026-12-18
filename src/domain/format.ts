@@ -23,6 +23,14 @@ export function nextThanksgiving(today: Date): Date {
   const cutoff = new Date(t.getFullYear(), t.getMonth(), t.getDate() + 30);
   return today > cutoff ? thanksgivingOf(today.getFullYear() + 1) : t;
 }
+export const isThanksgiving = (d: Date) => isoDate(d) === isoDate(thanksgivingOf(d.getFullYear()));
+/** The same occasion a year later: Thanksgiving moves with the calendar, other holidays keep their date. */
+export const yearAfter = (d: Date): Date => (isThanksgiving(d) ? thanksgivingOf(d.getFullYear() + 1) : new Date(d.getFullYear() + 1, d.getMonth(), d.getDate()));
+/** This year's Christmas Day, or next year's once it has passed. */
+export function nextChristmas(today: Date): Date {
+  const y = today.getFullYear();
+  return today > new Date(y, 11, 25, 23, 59) ? new Date(y + 1, 11, 25) : new Date(y, 11, 25);
+}
 export const fmtDate = (d: Date) => WD[d.getDay()] + ", " + MONTHS[d.getMonth()] + " " + d.getDate();
 export const shiftDays = (base: Date, n: number) => new Date(base.getFullYear(), base.getMonth(), base.getDate() - n);
 export const tgDay = (daysBefore: number, base: Date = THANKSGIVING) => fmtDate(shiftDays(base, daysBefore));

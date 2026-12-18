@@ -1,7 +1,7 @@
 import { Logo, Wordmark } from "./Logo";
 import { useEffect, useRef, useState } from "react";
 import { Dish, LIB } from "./domain/data";
-import { clock, daysUntil, fmtDate, hourLabel, isoDate, parseISO, thanksgivingOf } from "./domain/format";
+import { clock, daysUntil, fmtDate, hourLabel, isoDate, isThanksgiving, nextChristmas, parseISO, yearAfter } from "./domain/format";
 import { dateOfKey, eventKey, isEventOver, latestFor, reviewFor, upsertReview, VERDICTS, Verdict } from "./domain/review";
 import { bringKey, cookText, derive, KID_FACTOR, selKeyOf, Derived } from "./domain/planner";
 import { buildCustomDish, cleanOcr, numberSteps, parseRecipeText, stepList } from "./domain/recipe";
@@ -336,7 +336,7 @@ function Plan({ s, d, patch, share, preview, lock, price }: { s: AppState; d: De
   return (<>
     <div className="seg" role="group" aria-label="Plan view">
       <button aria-pressed={before} onClick={() => patch({ planView: "before" })}>Before</button>
-      <button aria-pressed={!before} onClick={() => patch({ planView: "dayof" })}>{s.mode === "tg" ? "Turkey Day" : "Party day"}</button>
+      <button aria-pressed={!before} onClick={() => patch({ planView: "dayof" })}>{s.mode !== "tg" ? "Party day" : parseISO(s.tgDate) && isThanksgiving(parseISO(s.tgDate)!) ? "Turkey Day" : "The big day"}</button>
     </div>
     {before && daysShown.map((p) => (
       <section className="card" key={p.daysBefore}><div><h2>{p.label}</h2>{p.sub && <p className="sub">{p.sub}</p>}</div>{p.tasks.map((t) => row(t.id, t.text, false))}</section>))}
@@ -357,7 +357,7 @@ function Notes({ s, d, patch, goHome }: { s: AppState; d: Derived; patch: Patch;
   const dateStr = isTG ? s.tgDate : s.partyDate, date = parseISO(dateStr);
   const key = eventKey(s.eid, dateStr);
   const over = isEventOver(dateStr, isTG ? s.dinnerTG : s.partyTime);
-  const title = isTG ? "Thanksgiving" : "Your party";
+  const title = isTG ? s.eventName : "Your party";
   const setReview = (dish: Dish, change: { verdict?: Verdict; note?: string }) => patch((st) => {
     const cur = reviewFor(st.reviews, key, dish.id);
     const verdict = change.verdict !== undefined ? (change.verdict === cur?.verdict ? undefined : change.verdict) : cur?.verdict;
@@ -380,7 +380,7 @@ function Notes({ s, d, patch, goHome }: { s: AppState; d: Derived; patch: Patch;
   /** Done with this event: file its notes under Past events and reset the plan for the next one. Menu and notes stay. */
   const closeOut = () => {
     if (!date) return;
-    const next = isTG ? thanksgivingOf(date.getFullYear() + 1) : null;
+    const next = isTG ? yearAfter(date) : null;
     const msg = isTG ? `Close out ${s.eventName} ${date.getFullYear()}? Your notes move to Past events and the plan resets for ${fmtDate(next!)}, ${next!.getFullYear()}. Your menu stays.`
       : `Close out ${s.eventName}? Your notes move to Past events. Your menu stays; pick a new date on Home for the next one.`;
     if (!window.confirm(msg)) return;
@@ -637,10 +637,14 @@ type EventsApi = ReturnType<typeof useAppState>[4];
 
 /** Add an event (Thanksgiving, party, Friendsgiving…) or rename/delete the one on screen. */
 function EventSheet({ kind, s, patch, events, close }: { kind: "new" | "edit"; s: AppState; patch: Patch; events: EventsApi; close: () => void }) {
-  const [mode, setMode] = useState<"tg" | "party">("party");
+  const [mode, setMode] = useState<"xmas" | "tg" | "party">("party");
   const [name, setName] = useState(kind === "edit" ? s.eventName : "");
   const save = () => {
-    if (kind === "new") { events.add(mode, name); patch({ tab: "home" }); } else if (name.trim()) patch({ eventName: name.trim() });
+    if (kind === "new") {
+      if (mode === "xmas") events.add("tg", name.trim() || "Christmas", isoDate(nextChristmas(new Date())));
+      else events.add(mode, name);
+      patch({ tab: "home" });
+    } else if (name.trim()) patch({ eventName: name.trim() });
     close();
   };
   const del = () => {
@@ -650,10 +654,10 @@ function EventSheet({ kind, s, patch, events, close }: { kind: "new" | "edit"; s
     <div className="sheet" onClick={close}><div role="dialog" aria-label={kind === "new" ? "New event" : "Edit event"} onClick={(e) => e.stopPropagation()}>
       <div className="row"><h2>{kind === "new" ? "New event" : "Edit event"}</h2><button className="round" aria-label="Close" onClick={close}>✕</button></div>
       {kind === "new" && <div className="stack" style={{ gap: 8 }}><span className="label">What kind?</span>
-        <div className="chips">{([["tg", "Thanksgiving-style dinner"], ["party", "Party"]] as const).map(([k, l]) => (
+        <div className="chips">{([["xmas", "Christmas dinner"], ["tg", "Thanksgiving-style dinner"], ["party", "Party"]] as const).map(([k, l]) => (
           <button key={k} className="chip" aria-pressed={mode === k} onClick={() => setMode(k)}>{l}</button>))}</div></div>}
       <div className="field"><label htmlFor="ev-name">Event name</label>
-        <input id="ev-name" value={name} maxLength={40} autoComplete="off" placeholder={kind === "new" ? (mode === "tg" ? "Friendsgiving" : "Birthday party") : ""} onChange={(e) => setName(e.target.value)} /></div>
+        <input id="ev-name" value={name} maxLength={40} autoComplete="off" placeholder={kind === "new" ? (mode === "xmas" ? "Christmas" : mode === "tg" ? "Friendsgiving" : "Birthday party") : ""} onChange={(e) => setName(e.target.value)} /></div>
       <button className="btn" onClick={save}>{kind === "new" ? "Create event" : "Save name"}</button>
       {kind === "edit" && s.events.length > 1 && <button className="btn ghost danger" onClick={del}>Delete this event</button>}
       {kind === "edit" && s.events.length <= 1 && <p className="sub" style={{ margin: 0 }}>This is your only event, so it can’t be deleted. Add another first.</p>}
